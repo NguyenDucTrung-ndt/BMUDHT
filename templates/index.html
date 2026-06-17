@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMUDHT - Hệ Thống Giám Sát Và Phát Hiện Tiến Trình Đáng Ngờ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="admin-mode">
+
+    <!-- Cyber Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark cyber-navbar sticky-top shadow-lg">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <i class="fa-solid fa-shield-halved me-2 text-danger animate-pulse"></i>
+                <span class="text-white fw-bold me-2">BMUD</span>
+                <span class="text-danger fw-bold">EDR SYSTEM MONITOR</span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <div id="privilege-badge" class="badge bg-success text-dark px-3 py-2 border border-success-subtle">
+                    <i class="fa-solid fa-desktop me-1"></i> Local System Agent Active
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4 py-4">
+
+        <!-- Dashboard Metrics Grid -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4 col-lg-2">
+                <div class="glass-panel metric-card m-success">
+                    <div class="metric-title">CPU Hệ Thống</div>
+                    <div class="metric-value text-white" id="cpu-value">0%</div>
+                    <div class="small text-muted"><span class="pulse-indicator safe"></span>Hoạt động</div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <div class="glass-panel metric-card m-safe">
+                    <div class="metric-title">RAM Đã Dùng</div>
+                    <div class="metric-value text-white" id="memory-value">0%</div>
+                    <div class="small text-muted"><span class="pulse-indicator safe"></span>Hoạt động</div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <div class="glass-panel metric-card m-success">
+                    <div class="metric-title">Tổng Tiến Trình</div>
+                    <div class="metric-value text-white" id="total-processes">0</div>
+                    <div class="small text-muted">Đang theo dõi</div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <div class="glass-panel metric-card m-critical">
+                    <div class="metric-title">Tiến Trình Đáng Ngờ</div>
+                    <div class="metric-value text-danger" id="suspicious-count">0</div>
+                    <div class="small text-muted"><span class="pulse-indicator crit animate-pulse"></span>Cần xử lý</div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <div class="glass-panel metric-card m-warning">
+                    <div class="metric-title">Sức Khỏe Thiết Bị</div>
+                    <div class="metric-value" id="health-value">100%</div>
+                    <div class="small text-muted">Chỉ số an toàn</div>
+                </div>
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <div class="glass-panel metric-card m-safe">
+                    <div class="metric-title">Thời Gian Giám Sát</div>
+                    <div class="metric-value text-info" id="uptime-value" style="font-size: 1.15rem; padding: 7px 0;">0 giây</div>
+                    <div class="small text-muted">Uptime</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Screen -->
+        <div class="row g-4">
+            
+            <!-- Left Side: Tabs (Process Monitor / Browser History) -->
+            <div class="col-xl-8 col-lg-7">
+                
+                <!-- Tab Selector -->
+                <div class="glass-panel p-2 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <ul class="nav nav-pills" id="cyberTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active px-4 py-2 fw-bold text-white" id="process-tab" data-bs-toggle="tab" data-bs-target="#process-sec" type="button" role="tab" aria-controls="process-sec" aria-selected="true">
+                                <i class="fa-solid fa-microchip me-2"></i> Giám Sát Tiến Trình Hệ Thống
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link px-4 py-2 fw-bold text-white" id="network-tab" data-bs-toggle="tab" data-bs-target="#network-sec" type="button" role="tab" aria-controls="network-sec" aria-selected="false">
+                                <i class="fa-solid fa-globe me-2"></i> Giám Sát Đường Dẫn Web
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <div class="d-flex align-items-center gap-3 pe-2">
+                        <div class="form-check form-switch" id="process-toggle-container">
+                            <input class="form-check-input" type="checkbox" role="switch" id="show-all-toggle">
+                            <label class="form-check-label text-light small fw-bold" for="show-all-toggle" style="cursor: pointer;">
+                                Hiện tiến trình hệ thống
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="tab-content" id="cyberTabContent">
+                    
+                    <!-- Tab 1: Process Monitor -->
+                    <div class="tab-pane fade show active" id="process-sec" role="tabpanel" aria-labelledby="process-tab">
+                        <!-- Search Box for Processes -->
+                        <div class="glass-panel p-3 mb-4 d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass text-muted ms-2"></i>
+                            <input type="text" id="search-input" class="form-control cyber-input flex-grow-1" placeholder="Tìm kiếm tiến trình theo Tên, PID, Đường dẫn file...">
+                        </div>
+
+                        <!-- Columns -->
+                        <div class="row g-3">
+                            <!-- Column 1: Apps / Safe -->
+                            <div class="col-xl-4 col-md-12">
+                                <div class="glass-panel process-column border-info-subtle">
+                                    <div class="column-title text-info border-info-subtle">
+                                        <span><i class="fa-solid fa-cubes me-2"></i>1. Tiến Trình Ứng Dụng</span>
+                                        <span class="badge bg-info text-dark" style="font-size: 0.75rem;">An toàn</span>
+                                    </div>
+                                    <div class="column-body" id="col-user-apps">
+                                        <div class="empty-state">
+                                            <i class="fa-solid fa-spinner fa-spin"></i>
+                                            <p>Đang tải danh sách...</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Column 2: Suspicious Programs / Warning -->
+                            <div class="col-xl-4 col-md-12">
+                                <div class="glass-panel process-column border-warning-subtle">
+                                    <div class="column-title text-warning border-warning-subtle">
+                                        <span><i class="fa-solid fa-mask me-2"></i>2. Nghi Vấn Giả Mạo</span>
+                                        <span class="badge bg-warning text-dark" style="font-size: 0.75rem;">Cảnh báo</span>
+                                    </div>
+                                    <div class="column-body" id="col-fake-programs">
+                                        <div class="empty-state">
+                                            <i class="fa-solid fa-spinner fa-spin"></i>
+                                            <p>Đang tải danh sách...</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Column 3: Malware Simulations / Critical -->
+                            <div class="col-xl-4 col-md-12">
+                                <div class="glass-panel process-column border-danger-subtle">
+                                    <div class="column-title text-danger border-danger-subtle">
+                                        <span><i class="fa-solid fa-biohazard me-2 animate-pulse"></i>3. Phát Hiện Độc Hại</span>
+                                        <span class="badge bg-danger text-white" style="font-size: 0.75rem;">Nguy hiểm</span>
+                                    </div>
+                                    <div class="column-body" id="col-malware-sims">
+                                        <div class="empty-state">
+                                            <i class="fa-solid fa-spinner fa-spin"></i>
+                                            <p>Đang tải danh sách...</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Browser History Monitor (Separated Chrome & Edge Columns) -->
+                    <div class="tab-pane fade" id="network-sec" role="tabpanel" aria-labelledby="network-tab">
+                        <div class="row g-3">
+                            
+                            <div class="col-md-4">
+                                <div class="glass-panel p-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h6 class="m-0 fw-bold text-danger" style="font-size: 0.85rem;"><i class="fa-brands fa-chrome me-1 text-danger"></i>CHROME</h6>
+                                        <button class="btn btn-xs btn-outline-danger py-1 px-2" style="font-size: 0.7rem;" onclick="fetchBrowserHistory()"><i class="fa-solid fa-rotate"></i></button>
+                                    </div>
+                                    <div class="table-responsive" style="max-height: 520px; overflow-y: auto;">
+                                        <table class="table table-dark table-hover align-middle mb-0" style="font-size: 0.8rem; border: 1px solid var(--glass-border);">
+                                            <thead>
+                                                <tr style="border-bottom: 2px solid var(--glass-border);">
+                                                    <th style="width: 30%;">Thời Gian</th>
+                                                    <th style="width: 70%;">Tiêu Đề / URL</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="chrome-history-rows">
+                                                <tr>
+                                                    <td colspan="2" class="text-center py-4 text-muted">
+                                                        <i class="fa-solid fa-spinner fa-spin me-2"></i> Đang đọc...
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="glass-panel p-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h6 class="m-0 fw-bold text-info" style="font-size: 0.85rem;"><i class="fa-brands fa-edge me-1 text-info"></i>EDGE</h6>
+                                        <button class="btn btn-xs btn-outline-info py-1 px-2" style="font-size: 0.7rem;" onclick="fetchBrowserHistory()"><i class="fa-solid fa-rotate"></i></button>
+                                    </div>
+                                    <div class="table-responsive" style="max-height: 520px; overflow-y: auto;">
+                                        <table class="table table-dark table-hover align-middle mb-0" style="font-size: 0.8rem; border: 1px solid var(--glass-border);">
+                                            <thead>
+                                                <tr style="border-bottom: 2px solid var(--glass-border);">
+                                                    <th style="width: 30%;">Thời Gian</th>
+                                                    <th style="width: 70%;">Tiêu Đề / URL</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="edge-history-rows">
+                                                <tr>
+                                                    <td colspan="2" class="text-center py-4 text-muted">
+                                                        <i class="fa-solid fa-spinner fa-spin me-2"></i> Đang đọc...
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="glass-panel p-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h6 class="m-0 fw-bold text-success" style="font-size: 0.85rem;"><i class="fa-solid fa-g me-1 text-success"></i>CỐC CỐC</h6>
+                                        <button class="btn btn-xs btn-outline-success py-1 px-2" style="font-size: 0.7rem;" onclick="fetchBrowserHistory()"><i class="fa-solid fa-rotate"></i></button>
+                                    </div>
+                                    <div class="table-responsive" style="max-height: 520px; overflow-y: auto;">
+                                        <table class="table table-dark table-hover align-middle mb-0" style="font-size: 0.8rem; border: 1px solid var(--glass-border);">
+                                            <thead>
+                                                <tr style="border-bottom: 2px solid var(--glass-border);">
+                                                    <th style="width: 30%;">Thời Gian</th>
+                                                    <th style="width: 70%;">Tiêu Đề / URL</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="coccoc-history-rows">
+                                                <tr>
+                                                    <td colspan="2" class="text-center py-4 text-muted">
+                                                        <i class="fa-solid fa-spinner fa-spin me-2"></i> Đang đọc...
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Right Side: Inspector, Logs -->
+            <div class="col-xl-4 col-lg-5">
+
+                <!-- Detail Inspect Panel -->
+                <div class="glass-panel mb-4" style="min-height: 400px;">
+                    <div id="inspect-panel">
+                        <div class="empty-state py-5 text-center">
+                            <i class="fa-solid fa-computer-mouse fs-1 mb-3 text-muted" style="opacity: 0.3;"></i>
+                            <h5 class="text-white-50">Chi Tiết Kiểm Tra</h5>
+                            <p class="text-muted px-4 small">Nhấp vào một tiến trình ở Tab Giám Sát, hoặc nhấp vào một Đường dẫn ở Tab Lịch Sử Duyệt Web để phân tích chi tiết Heuristics bảo mật tại đây.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Terminal Console -->
+                <div class="glass-panel p-3">
+                    <div class="fw-bold mb-2 small text-muted d-flex justify-content-between align-items-center">
+                        <span><i class="fa-solid fa-terminal me-2 text-success"></i>NHẬT KÝ BẢO MẬT HỆ THỐNG (EDR LOGS)</span>
+                        <span class="badge bg-secondary text-dark" style="font-size: 0.65rem;">LIVE</span>
+                    </div>
+                    <div class="terminal-console" id="logs-console">
+                        <div class="log-line text-muted">Đang kết nối luồng nhật ký...</div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="/static/script.js"></script>
+</body>
+</html>
